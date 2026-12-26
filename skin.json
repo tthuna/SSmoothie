@@ -1,7 +1,7 @@
 {
   "name": "Smoothie",
-  "description": "A calm dark Steam theme: flat neutral surfaces, thin borders, cover-art game list and a blurred backdrop of the selected game.",
-  "version": "0.5.0",
+  "description": "A near-black Steam theme: an icon navigation rail, rounded panels and a blurred backdrop in the colors of the selected game.",
+  "version": "0.6.1",
   "author": "astra",
   "github": {
     "owner": "tthuna",
@@ -19,13 +19,11 @@
   "Conditions": {
     "Game list": {
       "description": "Icons only, or icons with names.",
-      "default": "Icons",
+      "default": "Names",
       "values": {
         "Icons": {
           "TargetCss": {
-            "affects": [
-              ".friendsui-container"
-            ],
+            "affects": ["^Steam$"],
             "src": "options/icons.css"
           }
         },
@@ -34,13 +32,11 @@
     },
     "Game page": {
       "description": "Hide stats, tabs, activity and side cards, or keep them.",
-      "default": "Minimal",
+      "default": "Full",
       "values": {
         "Minimal": {
           "TargetCss": {
-            "affects": [
-              ".friendsui-container"
-            ],
+            "affects": ["^Steam$"],
             "src": "options/minimal.css"
           }
         },

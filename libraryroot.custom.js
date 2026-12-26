@@ -3,7 +3,8 @@
 //    computed at runtime (no build step; follows Steam updates by itself).
 // 2. Taller game-list rows (cover + two lines).
 // 3. On game pages, the selected game's art as a blurred, crossfading backdrop.
-// 4. Game list entries: tooltip and a soft brightness pulse while downloading.
+//    The main button takes that art's dominant color.
+// 4. Game list entries: name as tooltip (the icon-only list hides it) and a soft brightness pulse while downloading.
 
 // Pure color logic, kept separate so tests/color.test.mjs can run it under node.
 globalThis.SmoothieColor = (() => {
@@ -65,12 +66,45 @@ globalThis.SmoothieColor = (() => {
   }
 
   const recolor = (val, text) => val.replace(COLOR_RE, (m) => remap(m, text));
-  return { parse, fmt, remap, flatten, recolor };
+
+  // Dominant vivid color of RGBA pixels as { fill, text }, or null if the picture is greyish.
+  function accent(px) {
+    const bins = Array.from({ length: 12 }, () => [0, 0, 0, 0]); // 30° hue bins: weight, r, g, b
+    for (let i = 0; i < px.length; i += 4) {
+      const [h, l, s] = hls(px[i], px[i + 1], px[i + 2]), w = s * (1 - Math.abs(2 * l - 1)); // vivid mid-tones count most
+      if (w < 0.15) continue;
+      const b = bins[Math.floor(h / 30) % 12];
+      b[0] += w; b[1] += w * px[i]; b[2] += w * px[i + 1]; b[3] += w * px[i + 2];
+    }
+    const best = bins.reduce((a, b) => (b[0] > a[0] ? b : a));
+    if (best[0] < px.length / 4 * 0.01) return null;
+    let c = best.slice(1).map((v) => v / best[0]);
+    const k = 200 / Math.max(...c); // same hue, bright enough to read as a button on black
+    c = c.map((v) => Math.min(255, Math.round(v * k)));
+    const lum = [0.2126, 0.7152, 0.0722].reduce((t, w, i) => t + w * (c[i] / 255) ** 2.2, 0);
+    return { fill: fmt(...c, 1), text: lum > 0.18 ? "#000" : "#fff" }; // 0.18: black and white contrast equally
+  }
+
+  return { parse, fmt, remap, flatten, recolor, accent };
 })();
 
 if (typeof document !== "undefined") (() => {
   const C = globalThis.SmoothieColor;
   const root = document.documentElement;
+
+  // Steam only ships hashed class names. Millennium translates the readable ones in the theme's CSS, not in its JS:
+  // do the same from Millennium's class maps. $$("A .B") works on ".Name" tokens.
+  let names = null;
+  function $$(selector) {
+    if (!names) {
+      const maps = (window.opener || window).MILLENNIUM_API?.classMapList;
+      if (!maps?.length) return []; // not ready yet: next tick
+      names = {};
+      for (const m of maps) for (const [k, v] of Object.entries(m || {})) if (typeof v === "string") (names[k] ??= new Set()).add(v);
+    }
+    return [...document.querySelectorAll(selector.replace(/\.([A-Za-z]\w*)/g, (m, n) =>
+      `:is(${[n, ...(names[n] || [])].flatMap((c) => c.split(" ")).filter(Boolean).map((c) => "." + CSS.escape(c)).join(",")})`))];
+  }
 
   // ---------- 1. Palette remap (every window: main, menus, popups, friends) ----------
   // CSSOM gives longhands, so `background: linear-gradient(...)` arrives as background-image.
@@ -153,19 +187,38 @@ if (typeof document !== "undefined") (() => {
   // Crossfade: preload the new art, put it in the hidden layer (A/B), then flip which layer is visible.
   const isMain = () => root.classList.contains("MillenniumWindow_MainSteamWindow");
   let wanted = null;
-  const hideArt = () => { wanted = null; root.classList.remove("smoothie-has-art"); };
-  const onScreen = (el) => {
-    if (!el.getBoundingClientRect().width) return false;
-    for (let e = el; e; e = e.parentElement) {
-      const s = getComputedStyle(e);
-      if (s.visibility === "hidden" || s.opacity === "0") return false;
-    }
-    return true;
+  const hideArt = () => {
+    wanted = null;
+    root.classList.remove("smoothie-has-art");
+    root.style.removeProperty("--sm-accent");
+    root.style.removeProperty("--sm-accent-text");
   };
+  function setAccent(img) {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 48;
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(img, 0, 0, 48, 48);
+    const c = C.accent(ctx.getImageData(0, 0, 48, 48).data);
+    if (!c) { root.style.removeProperty("--sm-accent"); root.style.removeProperty("--sm-accent-text"); return; }
+    root.style.setProperty("--sm-accent", c.fill);
+    root.style.setProperty("--sm-accent-text", c.text);
+  }
+  const visible = (el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== "hidden";
+  const seen = new WeakMap(); // hero element -> order of appearance
+  let order = 0, missingSince = 0;
   function syncArt() {
-    // several game pages coexist during transitions: the incoming one is last in the DOM
-    const img = [...document.querySelectorAll(".TopCapsule img.ImgSrc:not(.ImgBlur)")].filter(onScreen).pop();
-    if (!img) return hideArt(); // Store, Community, library home: no effect
+    // two game pages coexist during a transition: the hero that appeared last is the incoming one
+    const heroes = $$(".TopCapsule img.ImgSrc:not(.ImgBlur)").filter(visible);
+    for (const h of heroes) if (!seen.has(h)) seen.set(h, ++order);
+    const img = heroes.sort((x, y) => seen.get(x) - seen.get(y)).pop();
+    if (!img) {
+      const leaving = !$$(".MainPanel").some(visible) || $$(".LibraryHome").some(visible);
+      missingSince ||= Date.now();
+      // between two games, keep the previous backdrop; give up after 0.8 s (page without art)
+      if (leaving || Date.now() - missingSince > 800) hideArt();
+      return;
+    }
+    missingSince = 0;
     const src = img.currentSrc;
     if (!src || src === wanted) return; // still loading
     wanted = src;
@@ -178,43 +231,39 @@ if (typeof document !== "undefined") (() => {
         if (wanted !== src) return;
         root.classList.toggle("smoothie-art-b", showB);
         root.classList.add("smoothie-has-art");
+        safe("accent", () => setAccent(pre));
       });
     };
     pre.onerror = () => { if (wanted === src) hideArt(); }; // never show another game's colors
     pre.src = src;
   }
 
-  // Steam's opaque containers change names between updates: detect them by size and paint instead.
-  const KEEP = ".TopCapsule, .PlayBar, .contextMenu, .MenuPopup, .ModalPosition, button, img";
-  function clearSurfaces() {
-    if (!root.classList.contains("smoothie-has-art")) return;
-    for (const el of document.body.querySelectorAll("div:not(.smoothie-clear)")) {
-      if (el.offsetWidth < window.innerWidth / 2 || el.offsetHeight < 8 || el.closest(KEEP)) continue;
-      const s = getComputedStyle(el);
-      if (s.backgroundImage.includes("url(")) continue; // real artwork
-      if (s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none") el.classList.add("smoothie-clear");
-    }
-  }
-
-  // ---------- 4. Game list entries: tooltip (icon-only list hides names) and download pulse ----------
-  function markEntries() {
-    for (const el of document.querySelectorAll(".GameListEntryContainer")) {
-      const text = el.textContent.trim();
-      const percent = text.match(/\s*\d+(\.\d+)?%$/);
-      el.title = percent ? text.slice(0, percent.index) + " " + percent[0].trim() : text;
-      el.classList.toggle("smoothie-downloading", !!percent);
+  // ---------- 4. Game list entries: tooltip and download pulse ----------
+  function markEntries() { // Steam appends "42%" or "42% (325.4 Mbps)" to the name
+    for (const el of $$(".GameListEntryContainer")) {
+      el.classList.toggle("smoothie-downloading", /\d%(\s*\([^)]*\))?\s*$/.test(el.textContent));
+      const name = el.querySelector("span")?.textContent;
+      if (name && el.title !== name) el.title = name;
     }
   }
 
   const safe = (name, fn) => { try { fn(); } catch (e) { console.warn("[smoothie]", name, e); } };
-  const tick = () => {
+  const sync = () => {
     safe("remap", remapSheets); // picks up stylesheets Steam loads later (lazy chunks)
     if (!isMain()) return;
     safe("rows", patchRows);
     safe("art", syncArt);
-    safe("surfaces", clearSurfaces);
-    safe("entries", markEntries);
   };
-  setInterval(tick, 500); // list remounts, lazy stylesheets and game page changes on navigation
+  const tick = () => { sync(); if (isMain()) safe("entries", markEntries); };
+  // React to Steam's changes before they are painted, so its default look never shows
+  let queued = false;
+  const soon = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; sync(); });
+  };
+  new MutationObserver(soon).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "class"] });
+  document.addEventListener("load", soon, true); // stylesheets and heroes (load events do not bubble)
+  setInterval(tick, 500); // what the observer cannot see (text changes, late React state)
   tick();
 })();

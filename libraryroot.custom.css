@@ -16,7 +16,8 @@
   --sm-text-2: rgba(255, 255, 255, 0.46);
   --sm-text-3: rgba(255, 255, 255, 0.282);
   --sm-accent: #8b7cf6;
-  --sm-accent-hover: #9d90f8;
+  --sm-accent-text: #fff; /* both are overridden by the game's color on its page (libraryroot.custom.js) */
+  --sm-rail: 64px;
   --sm-r: 8px;
   --sm-r-lg: 14px;
   --sm-shadow:
@@ -34,6 +35,8 @@ html.smoothie-has-art {
   --sm-panel: transparent;
   --sm-sidebar: rgba(0, 0, 0, 0.22);
   --sm-card: rgba(255, 255, 255, 0.045);
+  --sm-text-2: rgba(255, 255, 255, 0.65); /* readable over bright art */
+  --sm-text-3: rgba(255, 255, 255, 0.5);
 }
 /* two layers (A = ::before, B = ::after) crossfade: JS loads the new art into the hidden one, then swaps */
 html.MillenniumWindow_MainSteamWindow body::before,
@@ -42,7 +45,7 @@ html.MillenniumWindow_MainSteamWindow body::after {
   position: fixed;
   inset: -120px; /* blur bleeds at the edges: oversize then clip */
   background: var(--smoothie-art-a) center / cover no-repeat;
-  filter: blur(70px) saturate(1.4) brightness(0.6);
+  filter: blur(70px) saturate(1.2) brightness(0.45);
   z-index: 0;
   pointer-events: none;
   opacity: 0;
@@ -63,7 +66,6 @@ html.MillenniumWindow_MainSteamWindow body > * {
   position: relative;
   z-index: 1;
 } /* above both layers, also while fading out */
-html.smoothie-has-art .smoothie-clear,
 html.smoothie-has-art .ForceOpaqueBackground {
   background: transparent !important;
 }
@@ -168,7 +170,7 @@ body {
 }
 .TitleBarControls .Button.HasNew,
 .TitleBarControls .Button.Active {
-  color: var(--sm-accent) !important;
+  color: #fff !important;
 }
 .title-area-highlight {
   background: transparent !important;
@@ -178,6 +180,131 @@ body {
 }
 .closeButton:hover {
   background: #e03e3e !important;
+}
+
+/* ---------- Navigation rail: Steam menu, Store, Library, Community, profile ---------- */
+.OuterFrame {
+  padding-left: var(--sm-rail) !important;
+  box-sizing: border-box !important;
+}
+.TopBar {
+  border: none !important;
+}
+.ContentFrame {
+  overflow: clip !important; /* `hidden` still lets focus changes scroll it a few pixels under the title bar */
+}
+.SuperNavBar {
+  position: fixed !important;
+  z-index: 5;
+  left: 0;
+  top: 56px;
+  width: var(--sm-rail) !important;
+  height: auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.SuperNav {
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 4px;
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.SuperNav > svg { /* back / forward: next to the rail, in the title bar */
+  position: fixed !important;
+  top: 10px;
+  left: calc(var(--sm-rail) + 6px);
+}
+.SuperNav > svg + svg {
+  left: calc(var(--sm-rail) + 36px);
+}
+.SuperNavMenu {
+  width: 44px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: var(--sm-r) !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+.SuperNavMenu:hover {
+  background: var(--sm-hover) !important;
+}
+.SuperNavMenu.Selected {
+  background: var(--sm-active) !important;
+}
+.SuperNavMenu .MenuButton {
+  width: 44px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 0 !important;
+  border: none !important;
+}
+.SuperNavMenu .MenuButton * {
+  font-size: 0 !important;
+}
+.SuperNavMenu .MenuButton::before {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 9px 11px;
+  background: currentColor;
+  mask: var(--sm-icon) center / contain no-repeat;
+}
+.SuperNavMenu .MenuButton::after,
+.SuperNavMenu.Selected::after {
+  display: none !important;
+}
+.SuperNavMenu:nth-of-type(1) {
+  --sm-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M6 7a6 6 0 0 1 12 0h3l-1 14H4L3 7zm2 0h8a4 4 0 0 0-8 0z'/%3E%3C/svg%3E");
+}
+.SuperNavMenu:nth-of-type(2) {
+  --sm-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z'/%3E%3C/svg%3E");
+}
+.SuperNavMenu:nth-of-type(3) {
+  --sm-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8.500 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM1 20c0-4 3-6.500 7.500-6.500S16 16 16 20zM16.500 5a3.500 3.500 0 1 1 0 7 6 6 0 0 0 0-7zM18 20c0-2.500-.8-4.600-2-6 4 0 7 2.300 7 6z'/%3E%3C/svg%3E");
+}
+.SuperNavMenu:nth-of-type(4) {
+  --sm-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM3 21c0-4.500 3.500-6.500 9-6.500s9 2 9 6.500z'/%3E%3C/svg%3E");
+}
+/* the Steam logo opens the Steam menu (settings, exit); the other text menus are hidden */
+.RootMenuBar {
+  position: fixed !important;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  width: var(--sm-rail) !important;
+  height: 56px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  background: transparent !important;
+}
+.RootMenuButton:not(:first-child) {
+  display: none !important;
+}
+.RootMenuButton {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.SteamButton {
+  font-size: 0 !important;
+}
+.SteamButton svg {
+  width: 28px !important;
+  height: 28px !important;
+  margin: 0 !important;
+}
+.AccountMenu > div:not(:first-child),
+.AccountMenu > svg {
+  display: none !important;
 }
 
 /* ---------- Sidebar ---------- */
@@ -321,8 +448,8 @@ html.smoothie-tall-rows .Uninstalled .GameListEntryContainer::after {
   content: "Not installed";
   color: var(--sm-text-3);
 }
-html.smoothie-tall-rows .Installed:hover,
-html.smoothie-tall-rows .Uninstalled:hover {
+html.smoothie-tall-rows .Installed:is(:hover, .Selected),
+html.smoothie-tall-rows .Uninstalled:is(:hover, .Selected) {
   background: transparent !important;
 }
 html.smoothie-tall-rows .GameListEntryContainer:hover {
@@ -346,7 +473,8 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
 .AppDetailsTransitionGroup,
 .AppDetailsMain,
 .MainPanel,
-.Body.ScrollContainer,
+.ScrollContainer.Glassy,
+.AppDetailsOverviewPanel,
 .LibraryHome,
 .UpdatesContainer,
 .ColumnContainer {
@@ -359,10 +487,30 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
   background: var(--sm-panel) !important;
 }
 /* floating rounded panel */
-.AppDetailsTransitionGroup,
-.LibraryHome {
+.MainPanel {
+  margin: 0 10px 0 8px !important;
   border-radius: var(--sm-r-lg) !important;
-  overflow: hidden;
+  overflow: hidden !important;
+}
+.ContentFrame,
+.LocalContentContainer,
+.URLBarReplacement,
+.LibraryWindowDivider {
+  background: transparent !important;
+}
+.TopCapsule {
+  border-radius: var(--sm-r-lg) var(--sm-r-lg) 0 0 !important;
+  overflow: hidden !important;
+}
+.HeaderBackgroundImage { /* Steam zooms it with the scroll position: stuck at 2x when the page is too short to scroll */
+  animation: none !important;
+  transform: none !important;
+}
+html.smoothie-has-art .HeaderBackgroundImage {
+  mask-image: linear-gradient(#000 65%, transparent); /* the art melts into the backdrop */
+}
+html.smoothie-has-art .PlayBar {
+  border-color: transparent !important;
 }
 .BackdropGlass,
 .Backdrop {
@@ -386,15 +534,23 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
 .ActionSection .ButtonChild {
   background: var(--sm-accent) !important;
   background-image: none !important;
-  color: #fff !important;
+  color: var(--sm-accent-text) !important;
   border: none !important;
   border-radius: var(--sm-r) !important;
   box-shadow: none !important;
   font-weight: 500 !important;
+  transition: background-color 0.3s ease !important; /* in step with the backdrop crossfade */
+}
+.PlayButton .ButtonText,
+.PlayButton svg {
+  color: inherit !important;
+}
+.PlayButton .playTriangle {
+  fill: currentColor !important;
 }
 .PlayButton:hover,
 .ActionSection .ButtonChild:hover {
-  background: var(--sm-accent-hover) !important;
+  filter: brightness(1.12);
 }
 .ActionSection .StreamingSelector {
   border-left: 1px solid rgba(0, 0, 0, 0.25) !important;
@@ -523,6 +679,7 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
   border-color: var(--sm-border) !important;
 }
 .LibraryItemActionButton.Play {
+  border-radius: var(--sm-r) !important;
   background: var(--sm-accent) !important;
 }
 .EventTime,
@@ -533,7 +690,7 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
 /* ---------- Game icon: brightness dips, then returns ---------- */
 @keyframes smoothie-dim {
   50% {
-    filter: brightness(0.55);
+    filter: brightness(0.7);
   }
 }
 .GameListEntryContainer.Selected .GameIcon,
@@ -548,10 +705,11 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
 .BottomBarContainer,
 .BottomBar {
   background: var(--sm-bg) !important;
-  border-top: 1px solid var(--sm-border) !important;
+  border: none !important;
   box-shadow: none !important;
 }
 .BottomBar .Text,
+.BottomBar svg,
 .DownloadStatusContent .Queue {
   color: var(--sm-text-2) !important;
 }
@@ -578,7 +736,7 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
   color: #fff !important;
 }
 .DialogButton.Primary:hover {
-  background: var(--sm-accent-hover) !important;
+  filter: brightness(1.12);
 }
 .DialogInput,
 .DialogTextInputBase,

@@ -1,10 +1,12 @@
-/* Option "Game page: Minimal": art, play button and settings only. */
+/* Option "Game page: Minimal": art, play button and settings only; bottom bar without labels. */
 @layer smoothie {
 html.smoothie-has-art .LinksSection,
 html.smoothie-has-art .ColumnContainer,
 html.smoothie-has-art .GameStat,
-html.MillenniumWindow_MainSteamWindow .GameListEntryContainer::after,
-html.MillenniumWindow_MainSteamWindow .FriendsButton .Text {
+.Row.SharedLibrary,
+.AppGameInfoContainer,
+.AddGameButton .Text,
+.FriendsButton .Text {
   display: none !important;
 }
 }

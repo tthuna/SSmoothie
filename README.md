@@ -3,11 +3,12 @@
 A calm dark theme for the Steam client, made for [Millennium](https://steambrew.app).
 
 - Near-black frame, rounded panels, violet accent
-- Icon-only game list and minimal game page
+- Icon-only navigation rail (the Steam logo opens the Steam menu), with the game list next to it
+- Steam's full game page, its main button in the game's own color
 - On game pages, the game's art as a soft blurred backdrop
 - Game icon dims and recovers when selected, and pulses while downloading
 
-Options (Millennium > Themes > Smoothie settings): **Game list** `Icons` / `Names`, **Game page** `Minimal` / `Full`.
+Options (Millennium > Themes > Smoothie settings): **Game list** `Names` (default) / `Icons`, **Game page** `Full` (default) / `Minimal`.
 
 ## Install
 
