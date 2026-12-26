@@ -1,7 +1,7 @@
 {
   "name": "Smoothie",
   "description": "A calm dark Steam theme: flat neutral surfaces, thin borders, cover-art game list and a blurred backdrop of the selected game.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": "astra",
   "github": {
     "owner": "tthuna",
@@ -9,7 +9,43 @@
   },
   "UseDefaultPatches": true,
   "Patches": [
-    { "MatchRegexString": ".friendsui-container", "TargetCss": "libraryroot.custom.css", "TargetJs": "libraryroot.custom.js" }
+    {
+      "MatchRegexString": ".friendsui-container",
+      "TargetCss": "libraryroot.custom.css",
+      "TargetJs": "libraryroot.custom.js"
+    }
   ],
-  "Steam-WebKit": "webkit.css"
+  "Steam-WebKit": "webkit.css",
+  "Conditions": {
+    "Game list": {
+      "description": "Icons only, or icons with names.",
+      "default": "Icons",
+      "values": {
+        "Icons": {
+          "TargetCss": {
+            "affects": [
+              ".friendsui-container"
+            ],
+            "src": "options/icons.css"
+          }
+        },
+        "Names": {}
+      }
+    },
+    "Game page": {
+      "description": "Hide stats, tabs, activity and side cards, or keep them.",
+      "default": "Minimal",
+      "values": {
+        "Minimal": {
+          "TargetCss": {
+            "affects": [
+              ".friendsui-container"
+            ],
+            "src": "options/minimal.css"
+          }
+        },
+        "Full": {}
+      }
+    }
+  }
 }

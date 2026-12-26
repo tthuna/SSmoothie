@@ -2,12 +2,13 @@
 // 1. Palette remap: re-declares the colors of Steam's own stylesheets with Smoothie's neutral palette,
 //    computed at runtime (no build step; follows Steam updates by itself).
 // 2. Taller game-list rows (cover + two lines).
-// 3. The selected game's art as a blurred, crossfading backdrop.
+// 3. On game pages, the selected game's art as a blurred, crossfading backdrop.
+// 4. Game list entries: tooltip and a soft brightness pulse while downloading.
 
 // Pure color logic, kept separate so tests/color.test.mjs can run it under node.
 globalThis.SmoothieColor = (() => {
-  const BLUE = [35, 131, 226]; // #2383e2: buttons, fills
-  const BLUE_TEXT = [82, 156, 202]; // #529cca: light blue text, links
+  const ACCENT = [139, 124, 246]; // #8b7cf6: buttons, fills
+  const ACCENT_TEXT = [169, 156, 249]; // #a99cf9: light blue text, links
   const COLOR_RE = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g;
 
   function parse(c) {
@@ -44,7 +45,7 @@ globalThis.SmoothieColor = (() => {
     if (!p) return c;
     const [r, g, b, a] = p, [hue, l, s] = hls(r, g, b), bluish = hue >= 180 && hue <= 250;
     if (text && bluish && l > 0.6) { const v = Math.round(l * 255); return fmt(v, v, v, a); } // text never blue-tinted
-    if (bluish && s >= 0.5 && l >= 0.35) return fmt(...(l > 0.6 ? BLUE_TEXT : BLUE), a); // Steam accent blue
+    if (bluish && s >= 0.5 && l >= 0.35) return fmt(...(l > 0.6 ? ACCENT_TEXT : ACCENT), a); // Steam accent blue
     if (s < 0.2 || (bluish && s < 0.6)) { // Steam blue-grey surfaces/text -> neutral, darker surfaces
       const v = Math.round(l * 255 * (l < 0.4 ? 0.88 : 1));
       return fmt(v, v, v, a);
@@ -58,7 +59,7 @@ globalThis.SmoothieColor = (() => {
     const cs = (val.match(COLOR_RE) || []).map(parse);
     if (!cs.length || cs.includes(null) || cs.some((c) => c[3] < 0.05)) return null;
     const same = (c, ref) => c[0] === ref[0] && c[1] === ref[1] && c[2] === ref[2];
-    if (cs.some((c) => same(c, BLUE) || same(c, BLUE_TEXT))) return fmt(...BLUE, 1);
+    if (cs.some((c) => same(c, ACCENT) || same(c, ACCENT_TEXT))) return fmt(...ACCENT, 1);
     const avg = (i) => cs.reduce((t, c) => t + c[i], 0) / cs.length;
     return fmt(Math.round(avg(0)), Math.round(avg(1)), Math.round(avg(2)), avg(3));
   }
@@ -148,18 +149,25 @@ if (typeof document !== "undefined") (() => {
     root.classList.add("smoothie-tall-rows"); // CSS restyles rows only once heights changed
   }
 
-  // ---------- 3. Game art backdrop (main window only) ----------
+  // ---------- 3. Game art backdrop (main window, game pages only) ----------
   // Crossfade: preload the new art, put it in the hidden layer (A/B), then flip which layer is visible.
-  // The last selected game's art stays on every page (Store, Community, profile, library home) and across restarts.
   const isMain = () => root.classList.contains("MillenniumWindow_MainSteamWindow");
   let wanted = null;
+  const hideArt = () => { wanted = null; root.classList.remove("smoothie-has-art"); };
+  const onScreen = (el) => {
+    if (!el.getBoundingClientRect().width) return false;
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.visibility === "hidden" || s.opacity === "0") return false;
+    }
+    return true;
+  };
   function syncArt() {
-    // several game pages coexist during transitions: take the hero actually on screen
-    const img = [...document.querySelectorAll(".TopCapsule img.ImgSrc:not(.ImgBlur)")].find((i) => i.getBoundingClientRect().width > 0);
-    let src = img && img.currentSrc;
-    if (src) { try { localStorage.setItem("smoothie-art", src); } catch (e) {} }
-    else { try { src = localStorage.getItem("smoothie-art"); } catch (e) {} } // not on a game page: keep the last one
-    if (!src || src === wanted) return;
+    // several game pages coexist during transitions: the incoming one is last in the DOM
+    const img = [...document.querySelectorAll(".TopCapsule img.ImgSrc:not(.ImgBlur)")].filter(onScreen).pop();
+    if (!img) return hideArt(); // Store, Community, library home: no effect
+    const src = img.currentSrc;
+    if (!src || src === wanted) return; // still loading
     wanted = src;
     const pre = new Image();
     pre.onload = () => {
@@ -167,11 +175,35 @@ if (typeof document !== "undefined") (() => {
       const showB = !root.classList.contains("smoothie-art-b");
       root.style.setProperty(showB ? "--smoothie-art-b" : "--smoothie-art-a", `url("${src.replace(/"/g, "%22")}")`);
       requestAnimationFrame(() => { // let the hidden layer get its image before fading it in
+        if (wanted !== src) return;
         root.classList.toggle("smoothie-art-b", showB);
         root.classList.add("smoothie-has-art");
       });
     };
+    pre.onerror = () => { if (wanted === src) hideArt(); }; // never show another game's colors
     pre.src = src;
+  }
+
+  // Steam's opaque containers change names between updates: detect them by size and paint instead.
+  const KEEP = ".TopCapsule, .PlayBar, .contextMenu, .MenuPopup, .ModalPosition, button, img";
+  function clearSurfaces() {
+    if (!root.classList.contains("smoothie-has-art")) return;
+    for (const el of document.body.querySelectorAll("div:not(.smoothie-clear)")) {
+      if (el.offsetWidth < window.innerWidth / 2 || el.offsetHeight < 8 || el.closest(KEEP)) continue;
+      const s = getComputedStyle(el);
+      if (s.backgroundImage.includes("url(")) continue; // real artwork
+      if (s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none") el.classList.add("smoothie-clear");
+    }
+  }
+
+  // ---------- 4. Game list entries: tooltip (icon-only list hides names) and download pulse ----------
+  function markEntries() {
+    for (const el of document.querySelectorAll(".GameListEntryContainer")) {
+      const text = el.textContent.trim();
+      const percent = text.match(/\s*\d+(\.\d+)?%$/);
+      el.title = percent ? text.slice(0, percent.index) + " " + percent[0].trim() : text;
+      el.classList.toggle("smoothie-downloading", !!percent);
+    }
   }
 
   const safe = (name, fn) => { try { fn(); } catch (e) { console.warn("[smoothie]", name, e); } };
@@ -180,6 +212,8 @@ if (typeof document !== "undefined") (() => {
     if (!isMain()) return;
     safe("rows", patchRows);
     safe("art", syncArt);
+    safe("surfaces", clearSurfaces);
+    safe("entries", markEntries);
   };
   setInterval(tick, 500); // list remounts, lazy stylesheets and game page changes on navigation
   tick();

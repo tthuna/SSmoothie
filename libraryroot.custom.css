@@ -5,19 +5,20 @@
 /* Smoothie, dark theme for Steam. Targets the readable class names Steam ships next to its hashed ones
    (inspect: 127.0.0.1:8080 with .cef-enable-remote-debugging). Loaded after the palette remap. */
 :root {
-  --sm-bg: #191919;
-  --sm-sidebar: #202020;
-  --sm-card: #252525;
+  --sm-bg: #0c0c0e; /* window frame */
+  --sm-panel: #17171a; /* rounded content panel */
+  --sm-sidebar: #0c0c0e;
+  --sm-card: #202024;
   --sm-hover: rgba(255, 255, 255, 0.055);
   --sm-active: rgba(255, 255, 255, 0.09);
   --sm-border: rgba(255, 255, 255, 0.094);
   --sm-text: rgba(255, 255, 255, 0.81);
   --sm-text-2: rgba(255, 255, 255, 0.46);
   --sm-text-3: rgba(255, 255, 255, 0.282);
-  --sm-blue: #2383e2;
-  --sm-blue-hover: #0077d4;
-  --sm-r: 4px;
-  --sm-r-lg: 6px;
+  --sm-accent: #8b7cf6;
+  --sm-accent-hover: #9d90f8;
+  --sm-r: 8px;
+  --sm-r-lg: 14px;
   --sm-shadow:
     rgba(15, 15, 15, 0.1) 0 0 0 1px, rgba(15, 15, 15, 0.2) 0 3px 6px,
     rgba(15, 15, 15, 0.4) 0 9px 24px;
@@ -30,6 +31,7 @@
 /* surfaces are nested several deep: they must be (almost) clear or the tints stack into opaque */
 html.smoothie-has-art {
   --sm-bg: transparent;
+  --sm-panel: transparent;
   --sm-sidebar: rgba(0, 0, 0, 0.22);
   --sm-card: rgba(255, 255, 255, 0.045);
 }
@@ -40,7 +42,7 @@ html.MillenniumWindow_MainSteamWindow body::after {
   position: fixed;
   inset: -120px; /* blur bleeds at the edges: oversize then clip */
   background: var(--smoothie-art-a) center / cover no-repeat;
-  filter: blur(70px) saturate(1.25) brightness(0.42);
+  filter: blur(70px) saturate(1.4) brightness(0.6);
   z-index: 0;
   pointer-events: none;
   opacity: 0;
@@ -54,13 +56,14 @@ html.smoothie-has-art.smoothie-art-b body::after {
   opacity: 1;
 }
 html.MillenniumWindow_MainSteamWindow body {
-  background: #191919 !important;
+  background: var(--sm-bg) !important;
   overflow: hidden;
 }
 html.MillenniumWindow_MainSteamWindow body > * {
   position: relative;
   z-index: 1;
 } /* above both layers, also while fading out */
+html.smoothie-has-art .smoothie-clear,
 html.smoothie-has-art .ForceOpaqueBackground {
   background: transparent !important;
 }
@@ -87,11 +90,11 @@ body * {
   text-transform: none !important;
 }
 body {
-  background: #191919 !important;
+  background: var(--sm-bg) !important;
   color: var(--sm-text) !important;
 }
 ::selection {
-  background: rgba(35, 131, 226, 0.35);
+  background: rgba(139, 124, 246, 0.35);
 }
 ::-webkit-scrollbar {
   width: 10px;
@@ -115,7 +118,7 @@ body {
 
 /* ---------- Window chrome ---------- */
 .ForceOpaqueBackground {
-  background: #191919 !important;
+  background: var(--sm-bg) !important;
   border-color: var(--sm-border) !important;
 }
 .TopBar,
@@ -165,7 +168,7 @@ body {
 }
 .TitleBarControls .Button.HasNew,
 .TitleBarControls .Button.Active {
-  color: var(--sm-blue) !important;
+  color: var(--sm-accent) !important;
 }
 .title-area-highlight {
   background: transparent !important;
@@ -335,7 +338,7 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
 .URLBar,
 .LocalContentContainer,
 .LocalContentContainer > .Container {
-  background: var(--sm-bg) !important;
+  background: var(--sm-panel) !important;
   background-image: none !important;
   border: none !important;
   box-shadow: none !important;
@@ -347,13 +350,19 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
 .LibraryHome,
 .UpdatesContainer,
 .ColumnContainer {
-  background: var(--sm-bg) !important;
+  background: var(--sm-panel) !important;
   background-image: none !important;
   border: none !important;
   box-shadow: none !important;
 }
 .InnerContainer > .Panel {
-  background: var(--sm-bg) !important;
+  background: var(--sm-panel) !important;
+}
+/* floating rounded panel */
+.AppDetailsTransitionGroup,
+.LibraryHome {
+  border-radius: var(--sm-r-lg) !important;
+  overflow: hidden;
 }
 .BackdropGlass,
 .Backdrop {
@@ -375,7 +384,7 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
 }
 .PlayButton,
 .ActionSection .ButtonChild {
-  background: var(--sm-blue) !important;
+  background: var(--sm-accent) !important;
   background-image: none !important;
   color: #fff !important;
   border: none !important;
@@ -385,7 +394,7 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
 }
 .PlayButton:hover,
 .ActionSection .ButtonChild:hover {
-  background: var(--sm-blue-hover) !important;
+  background: var(--sm-accent-hover) !important;
 }
 .ActionSection .StreamingSelector {
   border-left: 1px solid rgba(0, 0, 0, 0.25) !important;
@@ -470,8 +479,8 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
   color: var(--sm-text) !important;
 }
 .PostTextEntryArea:focus {
-  border-color: var(--sm-blue) !important;
-  box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.3) !important;
+  border-color: var(--sm-accent) !important;
+  box-shadow: 0 0 0 2px rgba(139, 124, 246, 0.3) !important;
 }
 .PostButton,
 .EmoticonButton {
@@ -514,11 +523,25 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
   border-color: var(--sm-border) !important;
 }
 .LibraryItemActionButton.Play {
-  background: var(--sm-blue) !important;
+  background: var(--sm-accent) !important;
 }
 .EventTime,
 .AddedDate {
   color: var(--sm-text-3) !important;
+}
+
+/* ---------- Game icon: brightness dips, then returns ---------- */
+@keyframes smoothie-dim {
+  50% {
+    filter: brightness(0.55);
+  }
+}
+.GameListEntryContainer.Selected .GameIcon,
+.Selected > .GameListEntryContainer .GameIcon {
+  animation: smoothie-dim 0.7s ease-in-out;
+}
+.GameListEntryContainer.smoothie-downloading .GameIcon {
+  animation: smoothie-dim 1.8s ease-in-out infinite;
 }
 
 /* ---------- Bottom bar ---------- */
@@ -550,12 +573,12 @@ html.smoothie-tall-rows .GameListEntryContainer:hover {
   background: var(--sm-hover) !important;
 }
 .DialogButton.Primary {
-  background: var(--sm-blue) !important;
+  background: var(--sm-accent) !important;
   border-color: transparent !important;
   color: #fff !important;
 }
 .DialogButton.Primary:hover {
-  background: var(--sm-blue-hover) !important;
+  background: var(--sm-accent-hover) !important;
 }
 .DialogInput,
 .DialogTextInputBase,
@@ -568,8 +591,8 @@ textarea {
 }
 .DialogInput:focus,
 .DialogTextInputBase:focus {
-  border-color: var(--sm-blue) !important;
-  box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.3) !important;
+  border-color: var(--sm-accent) !important;
+  box-shadow: 0 0 0 2px rgba(139, 124, 246, 0.3) !important;
 }
 .DialogDropDown {
   background: transparent !important;

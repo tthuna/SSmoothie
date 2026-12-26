@@ -1,0 +1,63 @@
+/* Option "Game list: Icons": narrow rail, no names (names stay as tooltips). */
+@layer smoothie {
+html.MillenniumWindow_MainSteamWindow .LeftListSizableContainer {
+  width: 72px !important;
+  min-width: 72px !important;
+  max-width: 72px !important;
+  flex: 0 0 72px !important;
+}
+html.MillenniumWindow_MainSteamWindow .LeftListSizableContainer .ReactVirtualized__Grid,
+html.MillenniumWindow_MainSteamWindow .LeftListSizableContainer .ReactVirtualized__Grid__innerScrollContainer {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+}
+html.MillenniumWindow_MainSteamWindow .LeftListSizableContainer ::-webkit-scrollbar {
+  width: 0;
+}
+html.MillenniumWindow_MainSteamWindow .LeftListSizableContainer .SearchBar,
+html.MillenniumWindow_MainSteamWindow .LeftListSizableContainer .SectionName,
+html.MillenniumWindow_MainSteamWindow .HomeBox .Label,
+html.MillenniumWindow_MainSteamWindow .CollectionButton,
+html.MillenniumWindow_MainSteamWindow .AddGameButton .Text {
+  display: none !important;
+}
+/* home icon in place of the "Home" label */
+html.MillenniumWindow_MainSteamWindow .HomeBox .Bar::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  background: var(--sm-text);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 3 11h2v10h5v-6h4v6h5V11h2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html.MillenniumWindow_MainSteamWindow .LeftListSizableContainer .GameListEntryContainer {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  height: 48px !important;
+  margin: 2px 12px !important;
+  padding: 0 !important;
+  border-radius: var(--sm-r) !important;
+}
+html.MillenniumWindow_MainSteamWindow .GameListEntryContainer .GameIcon {
+  width: 40px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  border-radius: var(--sm-r) !important;
+  overflow: hidden;
+}
+html.MillenniumWindow_MainSteamWindow .GameListEntryContainer .GameIcon img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+html.MillenniumWindow_MainSteamWindow .Uninstalled .GameIcon {
+  opacity: 0.45;
+}
+html.MillenniumWindow_MainSteamWindow .GameListEntryContainer .StatusIcon,
+html.MillenniumWindow_MainSteamWindow .GameListEntryContainer > span,
+html.MillenniumWindow_MainSteamWindow .GameListEntryContainer::after {
+  display: none !important;
+}
+}

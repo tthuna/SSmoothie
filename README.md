@@ -2,10 +2,12 @@
 
 A calm dark theme for the Steam client, made for [Millennium](https://steambrew.app).
 
-- Flat neutral surfaces and thin borders instead of Steam's blue-grey
-- Taller game list rows with cover art
-- The selected game's art as a soft blurred backdrop, crossfading between games
-- Frosted play bar and menus
+- Near-black frame, rounded panels, violet accent
+- Icon-only game list and minimal game page
+- On game pages, the game's art as a soft blurred backdrop
+- Game icon dims and recovers when selected, and pulses while downloading
+
+Options (Millennium > Themes > Smoothie settings): **Game list** `Icons` / `Names`, **Game page** `Minimal` / `Full`.
 
 ## Install
 
